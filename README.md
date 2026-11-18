@@ -50,7 +50,7 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
   4. Vérifier qu'il n'y a **pas** de continuité entre chaque pont et la masse (GND).
 - **Test réussi si :** continuité (bip) entre les deux pastilles de JP1 et de JP2, et aucune continuité avec GND.
 - **Test échoué si :** pas de continuité (soudure froide ou trop peu d'étain), ou continuité avec GND (court-circuit).
-- **Résultat :** ✅ Continuité vérifiée au multimètre entre les deux pastilles de JP1 et de JP2, aucune continuité avec GND .
+- **Résultat :**  Continuité vérifiée au multimètre entre les deux pastilles de JP1 et de JP2, aucune continuité avec GND .
 - **Problèmes rencontrés et solutions :** aucun.
 #### Test 2 : Tensions 3,3 V et 5 V
 - **Objectif :** vérifier que la carte reçoit le 5 V de l'USB-C (VBUS) et que le régulateur U4 (AP2112K-3.3) fournit le 3,3 V.
@@ -61,15 +61,26 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
   3. Mesurer la tension sur **TP2** (VBUS), puis sur **TP1** (3,3 V) : voir la photo des points de test.
 - **Test réussi si :** TP2 entre 4,75 V et 5,25 V, et TP1 entre 3,2 V et 3,4 V, stables.
 - **Test échoué si :** une tension est absente ou hors de ces plages.
-- **Résultat :** ✅ TP2 (VBUS) = 5 V et TP1 = 3,3 V 
+- **Résultat :**  TP2 (VBUS) = 5 V et TP1 = 3,3 V 
 - **Problèmes rencontrés et solutions :** aucun.
 
 #### Test 3 : Masse et LEDs d'alimentation
-- **Objectif :** vérifier la continuité de la masse et l'allumage des LEDs d'alimentation.
-- **Démarche :** vérifier la continuité GND entre **[À COMPLÉTER : points]**, puis mettre sous tension et observer les LEDs **[À COMPLÉTER : noms des LEDs]**.
-- **Test réussi si :** continuité GND correcte et chaque LED d'alimentation s'allume.
-- **Test échoué si :** une LED reste éteinte (vérifier son sens et sa résistance).
-- **Résultat :** ✅ **[À COMPLÉTER : date]**
+- **Objectif :** vérifier la continuité de la masse et l'allumage des LEDs d'alimentation et d'état du chargeur.
+- **Démarche :** vérifier au multimètre la continuité GND entre **[À COMPLÉTER : points]**, puis brancher l'USB-C et observer les LEDs :
+
+| LED | Alimentée par | Rôle | Allumée si |
+|---|---|---|---|
+| D4 | VBUS (5 V) | témoin du 5 V | l'USB-C est branché |
+| D3 | 3,3 V | témoin du 3,3 V | le régulateur U4 fonctionne |
+| D1 | SYS (3,5–4,5 V) | /PG du bq25896 **[À COMPLÉTER : à vérifier]** | la source d'entrée est correcte |
+| D2 (STATUS) | SYS (3,5–4,5 V) | STAT du bq25896 | le chargeur est en mode charge |
+
+- **Test réussi si :** continuité GND correcte, et D4, D3 et D1 allumées avec l'USB-C branché.
+- **Test échoué si :** une LED reste éteinte (vérifier son sens et sa résistance), ou D2 clignote avec la batterie branchée (défaut signalé par le chargeur).
+- **Remarque :** sans batterie, D2 est allumée car le chargeur est en mode charge alors qu'aucune batterie n'est présente. Ce n'est pas un défaut. Le vrai test de D2 se fera avec la batterie.
+- **Résultat :**
+  - USB-C seul : D4 , D3 , D1 , D2  (allumée)
+  - USB-C et batterie : 
 
 ### Tests des composants de la carte
 
@@ -136,7 +147,7 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
 - **Test réussi si :** les messages s'affichent lisiblement, `uart_status` = HAL_OK, `tx_count` augmente, et un caractère tapé incrémente `rx_count`.
 - **Test échoué si :** rien ne s'affiche, des caractères illisibles apparaissent (horloge ou débit incorrect), ou `rx_count` reste à 0.
 - **Résultat :**
-  - Émission ✅ : « Hello N » reçu dans Tera Term, `uart_status` = HAL_OK, `tx_count` = 286, PA9 au repos à 1.
+  - Émission  : « Hello N » reçu dans Tera Term, `uart_status` = HAL_OK, `tx_count` = 286, PA9 au repos à 1.
   - Réception : **[À COMPLÉTER]**
 
 ![Messages reçus dans Tera Term](docs/images/usart_teraterm.jpeg)
@@ -149,8 +160,32 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
 #### Test 9: APDS-9960 (couleur)
 *À venir.*
 
-#### Test 10: VL53L0X (distance)
-*À venir.*
+#### Test 10 : Capteurs ToF VL53L0X (communication I2C)
+- **Objectif :** vérifier que les 3 capteurs ToF communiquent avec le STM32 sur le bus I2C3, et qu'on peut leur donner des adresses différentes grâce à leurs broches XSHUT.
+- **Matériel :** 3 modules VL53L0X branchés sur les connecteurs TOF1, TOF2 et TOF3, STLINK-V3MINIE, STM32CubeIDE, HTerm.
+- **Câblage (connecteurs JST 6 broches) :** 1 = 3,3 V, 2 = GND, 3 = SCL, 4 = SDA, 5 = INT, 6 = XSHUT.
+
+| Signal | Broche STM32 |
+|---|---|
+| I2C3_SCL / I2C3_SDA | PC8 / PC9 |
+| XSHUT ToF1 / ToF2 / ToF3 | PA1 / PA2 / PA7 |
+| INT ToF1 / ToF2 / ToF3 | PA3 / PA4 / PB0 |
+
+- **Démarche :**
+  1. Dans le .ioc : I2C3 en mode I2C sur PC8/PC9 (Standard Mode, 100 kHz), XSHUT en GPIO_Output (niveau bas au démarrage), INT en GPIO_Input, USART1 sur PA9/PA10.
+  2. Tous les VL53L0X ont la même adresse au démarrage (0x29). Le programme les éteint tous (XSHUT = 0), puis les allume **un par un** : chaque capteur allumé répond à 0x29 et reçoit une nouvelle adresse (registre 0x8A) : 0x30, 0x31, puis 0x32. Il reste ensuite allumé.
+  3. Le programme lit ensuite chaque seconde l'identifiant de chaque capteur (registre 0xC0) à sa nouvelle adresse, et affiche le résultat dans HTerm (115 200 bauds).
+- **Test réussi si :** les 3 capteurs répondent à leur nouvelle adresse avec l'identifiant **0xEE** (identifiant fixe du VL53L0X).
+- **Test échoué si :** status = 1 (aucune réponse) ou identifiant différent de 0xEE.
+- **Résultat :** ✅ ToF1 (0x30), ToF2 (0x31) et ToF3 (0x32) répondent tous avec l'identifiant 0xEE, de façon stable.
+
+![Les 3 ToF répondent à leurs adresses](docs/images/tof_hterm.png)
+
+- **Problèmes rencontrés et solutions :**
+  - **USART1 sur les mauvaises broches :** CubeMX avait placé l'USART1 sur PC4/PC5 par défaut. Il a été réassigné manuellement sur PA9/PA10, reliées au port COM virtuel du ST-Link.
+  - **Aucun capteur ne répondait (status = 1) :** les lignes SCL/SDA lues au repos variaient au hasard entre 0 et 1, donc le bus flottait : les pull-ups R2/R13 (2,2 kΩ) n'étaient pas effectives. Solution provisoire : activation des pull-ups internes du STM32 sur PC8/PC9. **[À COMPLÉTER : vérification/ressoudure de R2 et R13]**
+  - **Diagnostic de XSHUT :** avec le fil XSHUT débranché, le capteur répondait (pull-up intégrée au module). Une fois rebranché, il ne répondait plus tant que le programme ne mettait pas XSHUT à 1, ce qui confirme que la commande XSHUT fonctionne.
+- **Reste à faire :** mesure de distance (bibliothèque VL53L0X de ST).
 
 #### Test 11: MPU6050 (IMU)
 *À venir.*
@@ -171,15 +206,15 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
 
 | Test | Résultat | Date |
 |---|---|---|
-| 1. Solder bridges JP1 et JP2 | ✅ | |
-| 2. Tension 3,3 V | ✅ | |
-| 3. Masse et LEDs d'alimentation | ✅ | |
-| 4. Connexion SWD | ✅ | 17/11/2026 |
-| 5. HSI | ⏳ | |
-| 6. LEDs | ⏳ | |
-| 7. HSE | ⏳ | |
-| 8. USART | ⏳ | |
-| 9 à 15. Périphériques | ⏳ | |
+| 1. Solder bridges JP1 et JP2 |  | |
+| 2. Tension 3,3 V | | |
+| 3. Masse et LEDs d'alimentation |  | |
+| 4. Connexion SWD | |  |
+| 5. HSI |  | |
+| 6. LEDs |  | |
+| 7. HSE |  | |
+| 8. USART |  | |
+| 9 à 15. Périphériques |  | |
 
 ---
 
