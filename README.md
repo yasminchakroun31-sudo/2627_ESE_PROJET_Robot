@@ -160,9 +160,9 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
 #### Test 9: APDS-9960 (couleur)
 *À venir.*
 
-#### Test 10 : Capteurs ToF VL53L0X (communication I2C)
-- **Objectif :** vérifier que les 3 capteurs ToF communiquent avec le STM32 sur le bus I2C3, et qu'on peut leur donner des adresses différentes grâce à leurs broches XSHUT.
-- **Matériel :** 3 modules VL53L0X branchés sur les connecteurs TOF1, TOF2 et TOF3, STLINK-V3MINIE, STM32CubeIDE, HTerm.
+#### Test 10 : Capteurs ToF VL53L0X (communication I2C et mesure de distance)
+- **Objectif :** vérifier que les 3 capteurs ToF communiquent avec le STM32 sur le bus I2C3, qu'on peut leur donner des adresses différentes grâce à leurs broches XSHUT, et qu'ils mesurent correctement une distance.
+- **Matériel :** modules VL53L0X branchés sur les connecteurs TOF1, TOF2 et TOF3, STLINK-V3MINIE, STM32CubeIDE, HTerm, règle, feuille blanche.
 - **Câblage (connecteurs JST 6 broches) :** 1 = 3,3 V, 2 = GND, 3 = SCL, 4 = SDA, 5 = INT, 6 = XSHUT.
 
 | Signal | Broche STM32 |
@@ -173,19 +173,32 @@ Cette section décrit tous les tests à réaliser pour valider la carte . Les te
 
 - **Démarche :**
   1. Dans le .ioc : I2C3 en mode I2C sur PC8/PC9 (Standard Mode, 100 kHz), XSHUT en GPIO_Output (niveau bas au démarrage), INT en GPIO_Input, USART1 sur PA9/PA10.
-  2. Tous les VL53L0X ont la même adresse au démarrage (0x29). Le programme les éteint tous (XSHUT = 0), puis les allume **un par un** : chaque capteur allumé répond à 0x29 et reçoit une nouvelle adresse (registre 0x8A) : 0x30, 0x31, puis 0x32. Il reste ensuite allumé.
-  3. Le programme lit ensuite chaque seconde l'identifiant de chaque capteur (registre 0xC0) à sa nouvelle adresse, et affiche le résultat dans HTerm (115 200 bauds).
-- **Test réussi si :** les 3 capteurs répondent à leur nouvelle adresse avec l'identifiant **0xEE** (identifiant fixe du VL53L0X).
-- **Test échoué si :** status = 1 (aucune réponse) ou identifiant différent de 0xEE.
-- **Résultat :** ✅ ToF1 (0x30), ToF2 (0x31) et ToF3 (0x32) répondent tous avec l'identifiant 0xEE, de façon stable.
+  2. **Adresses :** tous les VL53L0X ont l'adresse 0x29 au démarrage. Le programme les éteint tous (XSHUT = 0), puis les allume un par un : chaque capteur allumé répond à 0x29 et reçoit une nouvelle adresse (registre 0x8A) : 0x30, 0x31 puis 0x32.
+  3. **Communication :** lecture de l'identifiant (registre 0xC0) de chaque capteur à sa nouvelle adresse.
+  4. **Initialisation complète :** réglages d'usine, configuration des SPAD de référence et calibrations VHV et de phase (portage en C/HAL de la bibliothèque Pololu vl53l0x-arduino, basée sur l'API ST STSW-IMG005).
+  5. **Mesure :** mesure « single shot » toutes les 200 ms, affichée dans HTerm (115 200 bauds). Une feuille blanche est placée en face du capteur à 10, 20 puis 30 cm, mesurés à la règle.
+- **Test réussi si :** chaque capteur répond avec l'identifiant **0xEE**, son initialisation affiche « OK », et la distance mesurée est à ± 2 cm de la distance réelle.
+- **Test échoué si :** status = 1 (aucune réponse), identifiant différent de 0xEE, initialisation en échec, ou valeur qui ne varie pas avec la distance.
+- **Résultats :**
+  - Communication : ✅ ToF1 (0x30), ToF2 (0x31) et ToF3 (0x32) répondent tous avec l'identifiant 0xEE.
+  - Mesure de distance (ToF1) :
+
+| Distance réelle | Valeurs mesurées | Résultat |
+|---|---|---|
+| 100 mm | 82 à 112 mm (moyenne ≈ 98 mm) | ✅ |
+| 200 mm | **[À COMPLÉTER]** | |
+| 300 mm | **[À COMPLÉTER]** | |
+
+  - Mesure de distance ToF2 et ToF3 : **[À COMPLÉTER]**
 
 ![Les 3 ToF répondent à leurs adresses](docs/images/tof_hterm.png)
+![Mesure de distance à 10 cm](docs/images/tof_distance.png)
 
 - **Problèmes rencontrés et solutions :**
   - **USART1 sur les mauvaises broches :** CubeMX avait placé l'USART1 sur PC4/PC5 par défaut. Il a été réassigné manuellement sur PA9/PA10, reliées au port COM virtuel du ST-Link.
-  - **Aucun capteur ne répondait (status = 1) :** les lignes SCL/SDA lues au repos variaient au hasard entre 0 et 1, donc le bus flottait : les pull-ups R2/R13 (2,2 kΩ) n'étaient pas effectives. Solution provisoire : activation des pull-ups internes du STM32 sur PC8/PC9. **[À COMPLÉTER : vérification/ressoudure de R2 et R13]**
+  - **Aucun capteur ne répondait (status = 1) :** les lignes SCL/SDA lues au repos variaient au hasard entre 0 et 1, donc le bus flottait : les pull-ups R2/R13 (2,2 kΩ) n'étaient pas effectives. Solution : activation des pull-ups internes du STM32 sur PC8/PC9 (suffisant à 100 kHz avec des câbles courts).
   - **Diagnostic de XSHUT :** avec le fil XSHUT débranché, le capteur répondait (pull-up intégrée au module). Une fois rebranché, il ne répondait plus tant que le programme ne mettait pas XSHUT à 1, ce qui confirme que la commande XSHUT fonctionne.
-- **Reste à faire :** mesure de distance (bibliothèque VL53L0X de ST).
+  - **Mesure figée (≈ 1022 mm quelle que soit la distance) :** avec une initialisation minimale (sans réglages d'usine ni calibration), le capteur renvoyait une valeur constante. Solution : initialisation complète (réglages par défaut ST, SPAD de référence, calibrations VHV et de phase). La mesure suit alors correctement la distance.
 
 #### Test 11: MPU6050 (IMU)
 *À venir.*
