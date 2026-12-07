@@ -22,3 +22,15 @@ _restore_backup_*/
 # Fichiers compiles STM32CubeIDE
 firmware/robot_clone/Debug/
 firmware/robot_clone/Release/
+
+# STM32CubeIDE : fichiers générés à la compilation
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.map
+*.list
+*.su
+*.cyclo
+.settings/
