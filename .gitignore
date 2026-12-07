@@ -34,3 +34,7 @@ Release/
 *.su
 *.cyclo
 .settings/
+
+# Compilation CMake et sauvegardes CubeMX
+build/
+**/Backup/

@@ -4,12 +4,11 @@
  *  - XSHUT : PA1 (ToF1), PA2 (ToF2), PA7 (ToF3)
  *  - Adresses : 0x30, 0x31, 0x32
  * Seul fichier du projet qui connaît le VL53L0X et ses broches.
+ *  - Mode continu : bsp_tof_poll() ne bloque jamais (lecture si mesure prete)
  * ===================================================================== */
 #include "bsp_tof.h"
 #include "main.h"     /* HAL : autorisé ici, on est dans le BSP */
-#include "i2c.h"      /* hi2c3 */
-
-#define TOF_I2C   (&hi2c3)
+#include "bsp_i2c.h"  /* bus I2C3 (DMA) */
 
 static GPIO_TypeDef * const xshut_port[BSP_TOF_NB] = {GPIOA, GPIOA, GPIOA};
 static const uint16_t       xshut_pin[BSP_TOF_NB]  = {GPIO_PIN_1, GPIO_PIN_2, GPIO_PIN_7};
@@ -26,28 +25,24 @@ static uint8_t              tof_ready[BSP_TOF_NB];
 
 static uint8_t tof_stop_var[BSP_TOF_NB] = {0};
 
+/* Acces registres : tout passe par bsp_i2c (mutex du bus I2C3 + DMA) */
 static void wr8(uint8_t a, uint8_t reg, uint8_t v)
-{ HAL_I2C_Mem_Write(TOF_I2C, a << 1, reg, I2C_MEMADD_SIZE_8BIT, &v, 1, 100); }
+{ bsp_i2c3_write(a, reg, &v, 1); }
 
 static void wr16(uint8_t a, uint8_t reg, uint16_t v)
-{ uint8_t b[2] = {v >> 8, v & 0xFF};
-  HAL_I2C_Mem_Write(TOF_I2C, a << 1, reg, I2C_MEMADD_SIZE_8BIT, b, 2, 100); }
+{ uint8_t b[2] = {v >> 8, v & 0xFF}; bsp_i2c3_write(a, reg, b, 2); }
 
 static void wrN(uint8_t a, uint8_t reg, uint8_t *src, uint8_t n)
-{ HAL_I2C_Mem_Write(TOF_I2C, a << 1, reg, I2C_MEMADD_SIZE_8BIT, src, n, 100); }
+{ bsp_i2c3_write(a, reg, src, n); }
 
 static uint8_t rd8(uint8_t a, uint8_t reg)
-{ uint8_t v = 0;
-  HAL_I2C_Mem_Read(TOF_I2C, a << 1, reg, I2C_MEMADD_SIZE_8BIT, &v, 1, 100);
-  return v; }
+{ uint8_t v = 0; bsp_i2c3_read(a, reg, &v, 1); return v; }
 
 static uint16_t rd16(uint8_t a, uint8_t reg)
-{ uint8_t b[2] = {0};
-  HAL_I2C_Mem_Read(TOF_I2C, a << 1, reg, I2C_MEMADD_SIZE_8BIT, b, 2, 100);
-  return (uint16_t)((b[0] << 8) | b[1]); }
+{ uint8_t b[2] = {0}; bsp_i2c3_read(a, reg, b, 2); return (uint16_t)((b[0] << 8) | b[1]); }
 
 static void rdN(uint8_t a, uint8_t reg, uint8_t *dst, uint8_t n)
-{ HAL_I2C_Mem_Read(TOF_I2C, a << 1, reg, I2C_MEMADD_SIZE_8BIT, dst, n, 100); }
+{ bsp_i2c3_read(a, reg, dst, n); }
 
 #define decodeVcselPeriod(r)  (((r) + 1) << 1)
 #define calcMacroPeriod(p)    ((((uint32_t)2304 * (p) * 1655) + 500) / 1000)
@@ -229,16 +224,13 @@ static uint8_t tof_full_init(uint8_t i, uint8_t a)
 }
 
 
-/* Pull-ups internes sur PC8/PC9 (R2/R13 non effectives sur la carte) */
-static void i2c_pullups(void)
+/* Mode continu "back-to-back" : le capteur mesure en permanence (~33 ms/mesure) */
+static void tof_start_continuous(uint8_t i, uint8_t a)
 {
-  GPIO_InitTypeDef g = {0};
-  g.Pin = GPIO_PIN_8 | GPIO_PIN_9;
-  g.Mode = GPIO_MODE_AF_OD;
-  g.Pull = GPIO_PULLUP;
-  g.Speed = GPIO_SPEED_FREQ_LOW;
-  g.Alternate = GPIO_AF8_I2C3;
-  HAL_GPIO_Init(GPIOC, &g);
+  wr8(a, 0x80, 0x01); wr8(a, 0xFF, 0x01); wr8(a, 0x00, 0x00);
+  wr8(a, 0x91, tof_stop_var[i]);
+  wr8(a, 0x00, 0x01); wr8(a, 0xFF, 0x00); wr8(a, 0x80, 0x00);
+  wr8(a, 0x00, 0x02);                             /* SYSRANGE_START : back-to-back */
 }
 
 /* ============================ API publique ============================ */
@@ -246,7 +238,6 @@ static void i2c_pullups(void)
 uint8_t bsp_tof_init(void)
 {
   uint8_t ready = 0;
-  i2c_pullups();
 
   /* 1. Éteindre les 3 ToF */
   for (uint8_t i = 0; i < BSP_TOF_NB; i++)
@@ -272,6 +263,7 @@ uint8_t bsp_tof_init(void)
 
     if (tof_full_init(i, tof_addr[i]))
     {
+      tof_start_continuous(i, tof_addr[i]);
       tof_ready[i] = 1;
       ready++;
     }
@@ -284,24 +276,27 @@ uint8_t bsp_tof_is_ready(uint8_t id)
   return (id < BSP_TOF_NB) ? tof_ready[id] : 0;
 }
 
-uint16_t bsp_tof_read_mm(uint8_t id)
+uint8_t bsp_tof_poll(uint8_t id, uint16_t *mm)
 {
-  if (id >= BSP_TOF_NB || !tof_ready[id]) return BSP_TOF_ERROR;
+  if (id >= BSP_TOF_NB || !tof_ready[id]) return 0;
   uint8_t a = tof_addr[id];
 
-  wr8(a, 0x80, 0x01); wr8(a, 0xFF, 0x01); wr8(a, 0x00, 0x00);
-  wr8(a, 0x91, tof_stop_var[id]);
-  wr8(a, 0x00, 0x01); wr8(a, 0xFF, 0x00); wr8(a, 0x80, 0x00);
-  wr8(a, 0x00, 0x01);                             /* SYSRANGE_START */
+  if ((rd8(a, 0x13) & 0x07) == 0) return 0;      /* pas encore de nouvelle mesure */
 
+  uint16_t v = rd16(a, 0x1E);                     /* RESULT_RANGE_STATUS + 10 */
+  wr8(a, 0x0B, 0x01);                             /* effacer l'interruption (INT remonte) */
+  *mm = (v >= BSP_TOF_MAX_MM) ? BSP_TOF_FAR : v;  /* 8190/8191 = rien devant */
+  return 1;
+}
+
+uint16_t bsp_tof_read_mm(uint8_t id)
+{
+  uint16_t mm;
   uint32_t t0 = HAL_GetTick();
-  while (rd8(a, 0x00) & 0x01)
-    if (HAL_GetTick() - t0 > TOF_TIMEOUT_MS) return BSP_TOF_ERROR;
-  t0 = HAL_GetTick();
-  while ((rd8(a, 0x13) & 0x07) == 0)
-    if (HAL_GetTick() - t0 > TOF_TIMEOUT_MS) return BSP_TOF_ERROR;
-
-  uint16_t mm = rd16(a, 0x1E);                    /* RESULT_RANGE_STATUS + 10 */
-  wr8(a, 0x0B, 0x01);                             /* effacer l'interruption */
+  while (!bsp_tof_poll(id, &mm))
+  {
+    if (!bsp_tof_is_ready(id) || HAL_GetTick() - t0 > 100) return BSP_TOF_ERROR;
+    HAL_Delay(1);
+  }
   return mm;
 }

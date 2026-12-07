@@ -24,6 +24,12 @@
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
+#include <stdio.h>
+#include "FreeRTOS.h"
+#include "task.h"
+#include "bsp.h"
+#include "app.h"
+#include "stats.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -106,6 +112,21 @@ int main(void)
   MX_USART3_UART_Init();
   MX_TIM6_Init();
   /* USER CODE BEGIN 2 */
+  printf("\r\n===== PAC-MAN Garbage Collector =====\r\n");
+
+  /* Chaque module cree sa propre tache. Le main choisit les priorites :
+   * l'ordonnancement global se lit ici, en un seul endroit. */
+  bsp_init_motion(5);   /* moteurs : periode fixe 10 ms, la plus prioritaire */
+  bsp_init(4);          /* capteurs : scrutation 10 ms, seule tache sur l'I2C */
+  app_init(3);          /* objet actif : decisions (apres la BSP)           */
+  stats_init(1);        /* statistiques : debug, priorite basse             */
+
+  vTaskStartScheduler();
+
+  /* vTaskStartScheduler() ne retourne jamais... sauf si le tas FreeRTOS est
+   * trop petit pour creer les taches Idle et timer : on ne doit pas continuer. */
+  printf("Echec du demarrage de l'ordonnanceur (tas FreeRTOS trop petit ?)\r\n");
+  Error_Handler();
 
   /* USER CODE END 2 */
 
