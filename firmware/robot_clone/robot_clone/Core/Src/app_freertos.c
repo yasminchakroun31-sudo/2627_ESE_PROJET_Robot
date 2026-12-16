@@ -30,7 +30,11 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+/* Types des queues CubeMX (motorCmdQueue, espRxQueue).
+   Ces queues ne sont pas utilisees : le main demarre ses propres taches
+   (bsp_init, app_init) avant MX_FREERTOS_Init(). */
+typedef struct { int16_t left; int16_t right; } MotorCmd_t;
+typedef struct { uint8_t data[32]; uint8_t len; } EspFrame_t;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/

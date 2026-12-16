@@ -54,6 +54,19 @@
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.1213210459" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
 									<listOptionValue builtIn="false" value="../app"/>
+									<listOptionValue builtIn="false" value="../app/shell"/>
+									<listOptionValue builtIn="false" value="../app/stats"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_apds"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_esp32"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_gauge"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_i2c"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_imu"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_motors"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_neopixel"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_servo"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_tof"/>
+									<listOptionValue builtIn="false" value="../app/manual"/>
+									<listOptionValue builtIn="false" value="../app/mission"/>
 									<listOptionValue builtIn="false" value="../bsp"/>
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32G4xx_HAL_Driver/Inc"/>
@@ -148,13 +161,22 @@
 									<listOptionValue builtIn="false" value="STM32G431xx"/>
 								</option>
 								<option IS_BUILTIN_EMPTY="false" IS_VALUE_EMPTY="false" id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths.774205652" name="Include paths (-I)" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.option.includepaths" useByScannerDiscovery="false" valueType="includePath">
+									<listOptionValue builtIn="false" value="../app"/>
+									<listOptionValue builtIn="false" value="../app/shell"/>
+									<listOptionValue builtIn="false" value="../app/stats"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_apds"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_esp32"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_gauge"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_i2c"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_imu"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_motors"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_neopixel"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_servo"/>
+									<listOptionValue builtIn="false" value="../bsp/bsp_tof"/>
+									<listOptionValue builtIn="false" value="../app/manual"/>
+									<listOptionValue builtIn="false" value="../app/mission"/>
+									<listOptionValue builtIn="false" value="../bsp"/>
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
-									<listOptionValue builtIn="false" value="../Drivers/drv_robot/drv8833"/>
-									<listOptionValue builtIn="false" value="./Drivers/drv_robot/neopixel"/>
-									<listOptionValue builtIn="false" value="../Drivers/drv_robot/vl53l0x"/>
-									<listOptionValue builtIn="false" value="../Drivers/drv_robot/servo"/>
-									<listOptionValue builtIn="false" value="../Drivers/drv_robot/apds9960"/>
-									<listOptionValue builtIn="false" value="../Drivers/drv_robot/bq25896"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32G4xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32G4xx_HAL_Driver/Inc/Legacy"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/FreeRTOS/Source/include"/>

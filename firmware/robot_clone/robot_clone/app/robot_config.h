@@ -2,22 +2,7 @@
  * robot_config.h : TOUS les reglages du comportement du robot.
  * (La mecanique - roues, encodeurs, sens des moteurs - est dans bsp.c.)
  *
- * Terrain de TEST (en attendant le vrai) : 1500 x 1500 mm, entoure de murs.
- * Origine (0, 0) = coin bas-gauche, x vers la droite, y vers le haut,
- * angles en degres dans le sens trigo (0 = vers +x, 90 = vers +y).
- *
- *    y
- *  1500 +-----------------------------+
- *       | ROUGE               VERT    |
- *       | (250,1250)      (1250,1250) |
- *       |                             |
- *       |      canettes au milieu     |
- *       |      (y entre 500 et 1000)  |
- *       |                             |
- *       | BLEU                        |
- *       | (250,250)    ^ depart       |
- *     0 +-----------------------------+ 1500  x
- *                   (750,150) face a +y
+
  */
 
 #ifndef APP_ROBOT_CONFIG_H_
@@ -45,7 +30,7 @@
 #define CAN_HOLD_MM           110     /* centre du robot -> canette dans la pince  */
 
 /* ---------------------------------------------------------------- Depart */
-#define AUTO_START            1       /* 1 = depart seul apres le reset, 0 = commande g */
+#define AUTO_START            0       /* 1 = depart seul apres le reset, 0 = commande g */
 #define START_DELAY_MS        3000
 
 /* ---------------------------------------------------------------- Seuils capteurs */

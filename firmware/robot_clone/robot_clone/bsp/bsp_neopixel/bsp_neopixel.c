@@ -3,7 +3,7 @@
 #include "main.h"
 #include "tim.h"          /* htim4 */
 
-#define RESET_SLOTS  50                       /* 50 x 1.25 us = 62 us a l'etat bas */
+#define RESET_SLOTS  240                      /* 50 x 1.25 us = 62 us a l'etat bas */
 #define BUF_LEN      (NEOPIXEL_COUNT * 24 + RESET_SLOTS)
 
 static uint8_t           rgb[NEOPIXEL_COUNT][3];

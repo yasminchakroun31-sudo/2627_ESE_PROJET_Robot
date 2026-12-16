@@ -7,7 +7,7 @@
  * TIM4 a 800 kHz (periode 213 ticks = 1.25 us), un bit WS2812 par periode.
  * Le buffer est envoye par DMA : le CPU ne fait rien pendant l'envoi. */
 
-#define NEOPIXEL_COUNT  8     /* <-- nombre de LEDs sur ta barrette */
+#define NEOPIXEL_COUNT  12     /* <-- nombre de LEDs sur ta barrette */
 
 void bsp_neopixel_init(void);
 void bsp_neopixel_set(uint16_t i, uint8_t r, uint8_t g, uint8_t b);
