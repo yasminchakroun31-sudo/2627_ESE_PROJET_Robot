@@ -68,8 +68,9 @@ static const uint8_t TOF_ID[3] = {
 #define RAMP_STEP_PCT        5       /* variation max par periode (0 -> 100 % en 200 ms) */
 #define KP_HEADING           1.5f    /* % de correction par degre d'ecart (tout droit) */
 #define KP_TURN              0.8f    /* % par degre restant (rotation)                  */
-#define MIN_MOVE_PCT         15      /* en dessous, le robot ne bouge plus              */
-#define MIN_TURN_PCT         18
+#define MIN_MOVE_PCT         45      /* en dessous, le robot ne bouge plus              */
+#define MIN_TURN_PCT         45
+
 #define SLOWDOWN_MM          80      /* ralentit sur les 80 derniers mm                 */
 #define MOVE_TOL_MM          5
 #define TURN_TOL_DEG         3.0f
@@ -385,6 +386,12 @@ static void bsp_task(void *unused)
         if (n % 10 == 0)  color_update();      /* 10 Hz : l'APDS integre ~200 ms */
         if (n % 100 == 0) battery_update();    /* 1 Hz */
         detect_events();
+
+        /* DEBUG : distances + couleur toutes les 500 ms (a retirer ensuite) */
+        if (n % 50 == 0)
+            printf("ToF G/M/D : %4u / %4u / %4u mm | prox %3u | %s\r\n",
+                   sens.dist[BSP_TOF_LEFT], sens.dist[BSP_TOF_FRONT],
+                   sens.dist[BSP_TOF_RIGHT], sens.prox, bsp_color_name(sens.color));
     }
 }
 

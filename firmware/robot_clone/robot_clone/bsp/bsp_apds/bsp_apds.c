@@ -43,8 +43,8 @@ int bsp_apds_init(void)
 
   if (write_reg(REG_ENABLE,  0x00)) return -1;   /* tout éteint                       */
   if (write_reg(REG_ATIME,   0xB6)) return -1;   /* intégration ~206 ms               */
-  if (write_reg(REG_CONTROL, 0x07)) return -1;   /* gain couleur 64x, prox 4x, LED 100 mA */
-  if (write_reg(REG_PPULSE,  0x87)) return -1;   /* 8 impulsions IR                   */
+  if (write_reg(REG_CONTROL, 0x0F)) return -1;   /* gain couleur 64x, prox 8x, LED 100 mA */
+  if (write_reg(REG_PPULSE,  0xCF)) return -1;   /* 16 impulsions IR de 32 us         */
   if (write_reg(REG_ENABLE, PON | AEN | PEN)) return -1;
 
   HAL_Delay(250);                                /* attendre la 1re mesure            */

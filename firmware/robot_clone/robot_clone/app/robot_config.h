@@ -30,7 +30,7 @@
 #define CAN_HOLD_MM           110     /* centre du robot -> canette dans la pince  */
 
 /* ---------------------------------------------------------------- Depart */
-#define AUTO_START            0       /* 1 = depart seul apres le reset, 0 = commande g */
+#define AUTO_START            1     /* 1 = depart seul apres le reset, 0 = commande g */
 #define START_DELAY_MS        3000
 
 /* ---------------------------------------------------------------- Seuils capteurs */
@@ -41,11 +41,11 @@
 #define BATTERY_LOW_MV        3400    /* LiPo 1 cellule (6800 si 2 cellules)          */
 
 /* ---------------------------------------------------------------- Vitesses (%) */
-#define SEARCH_TURN_PCT       25
-#define WANDER_PCT            35
-#define APPROACH_PCT          25
-#define TRANSPORT_PCT         35
-#define TURN_PCT              35
+#define SEARCH_TURN_PCT       70
+#define WANDER_PCT            70
+#define APPROACH_PCT          60
+#define TRANSPORT_PCT         70
+#define TURN_PCT              70
 
 /* ---------------------------------------------------------------- Distances (mm), angles */
 #define WANDER_MM             300     /* avance entre deux rotations de recherche   */

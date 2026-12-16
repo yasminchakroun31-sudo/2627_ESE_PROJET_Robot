@@ -65,9 +65,14 @@ void bsp_motors_set(bsp_motor_id_t m, int8_t speed)
   if (speed >  100) speed =  100;
   if (speed < -100) speed = -100;
 
+  /* Zone morte : sous ce % la roue ne demarre pas (5 V). Une valeur par moteur. */
+  static const uint8_t deadband[2] = { [MOTOR_A] = 40, [MOTOR_B] = 40 };
+
   /* ARR lu dans le timer : marche quelle que soit la fréquence PWM choisie */
-  uint32_t arr  = __HAL_TIM_GET_AUTORELOAD(pwm[m].htim);
-  uint32_t duty = (uint32_t)((speed >= 0 ? speed : -speed) * (arr + 1) / 100);
+  uint32_t arr = __HAL_TIM_GET_AUTORELOAD(pwm[m].htim);
+  int32_t  mag = (speed >= 0) ? speed : -speed;
+  if (mag > 0) mag = deadband[m] + mag * (100 - deadband[m]) / 100;
+  uint32_t duty = (uint32_t)(mag * (arr + 1) / 100);
 
   if (speed >= 0) {                                   /* avant (ou arrêt)  */
     __HAL_TIM_SET_COMPARE(pwm[m].htim, pwm[m].ch_in2, 0);
