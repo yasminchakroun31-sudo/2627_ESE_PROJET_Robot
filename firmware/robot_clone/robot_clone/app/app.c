@@ -65,6 +65,7 @@ static int sh_turn(int argc, char **argv);
 static int sh_gripper(int argc, char **argv);
 static int sh_sensors(int argc, char **argv);
 static int sh_stats(int argc, char **argv);
+static int sh_verbose(int argc, char **argv);
 
 void app_init(unsigned int task_priority)
 {
@@ -77,7 +78,15 @@ void app_init(unsigned int task_priority)
     bsp_sensors_configure(&(bsp_sensors_cfg_t){
         .can_detect_mm      = CAN_DETECT_MM,
         .can_side_margin_mm = CAN_SIDE_MARGIN_MM,
+        .can_close_mm       = CAN_CLOSE_MM,
         .obstacle_mm        = OBSTACLE_MM,
+        .side_obstacle_mm   = SIDE_OBSTACLE_MM,
+        .side_min_valid_mm  = SIDE_MIN_VALID_MM,
+        .confirm_ms         = CAN_CONFIRM_MS,
+        .hold_prox          = HOLD_PROX,
+        .front_offset_mm    = ROBOT_FRONT_MM,
+        .scan_detect_mm     = SCAN_DETECT_MM,
+        .lost_ms            = CAN_LOST_MS,
         .grab_prox          = GRAB_PROX,
         .battery_low_mv     = BATTERY_LOW_MV,
     });
@@ -102,6 +111,7 @@ void app_init(unsigned int task_priority)
     shell_add('p', sh_gripper, "Pince : p o (ouverte) | p f (fermee) | p <angle>");
     shell_add('c', sh_sensors, "Capteurs : distances, couleur, position, batterie");
     shell_add('s', sh_stats,   "Stats FreeRTOS : s on | s off");
+    shell_add('v', sh_verbose, "Capteurs en continu : v on | v off");
     bsp_vcp_receive();
 }
 
@@ -149,6 +159,7 @@ static void app_set_mode(app_mode_t mode, uint32_t now)
 
     switch (mode) {
     case APP_MODE_IDLE:
+        mission_exit(&app.mission);
         app_timer_stop(&app.timers, TIMER_START);
         app_timer_stop(&app.timers, TIMER_MISSION);
         app_timer_stop(&app.timers, TIMER_GRIPPER);
@@ -162,6 +173,7 @@ static void app_set_mode(app_mode_t mode, uint32_t now)
         manual_enter(&app.manual);
         break;
     case APP_MODE_FAULT:
+        mission_exit(&app.mission);
         bsp_motion_stop();
         bsp_gripper_set_angle(GRIP_OPEN_DEG);
         app.blink_on = true;
@@ -325,5 +337,12 @@ static int sh_stats(int argc, char **argv)
 {
     if (argc != 2) { printf("Usage : s on | s off\r\n"); return -1; }
     stats_enable(argv[1][1] == 'n');
+    return 0;
+}
+
+static int sh_verbose(int argc, char **argv)
+{
+    if (argc != 2) { printf("Usage : v on | v off\r\n"); return -1; }
+    bsp_set_verbose(argv[1][1] == 'n');
     return 0;
 }
